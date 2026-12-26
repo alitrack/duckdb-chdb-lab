@@ -1,14 +1,14 @@
 // Compare displayed decimal values without rounding keys or money through JS Number.
-function decimal(s){
+export function decimal(s){
   const m=/^([+-]?)(\d+)(?:\.(\d*))?(?:e([+-]?\d+))?$/i.exec(s)
   if(!m||s.length>512||Math.abs(Number(m[4]||0))>512)throw Error('Invalid decimal / 数值无效 · '+s)
   return [BigInt(m[1]+m[2]+(m[3]||'')),Number(m[4]||0)-(m[3]?.length||0)]
 }
-function scaled(...items){
+export function scaled(...items){
   const base=Math.min(...items.map(x=>x[1]))
   return items.map(([n,e])=>n*10n**BigInt(e-base))
 }
-function kind(type){
+export function kind(type){
   const s=type.replace(/^Nullable\((.*)\)$/,'$1').toUpperCase()
   if(/^(U?(TINYINT|SMALLINT|INTEGER|BIGINT|HUGEINT|INT(8|16|32|64|128|256))|FLOAT(32|64)?|DOUBLE|DECIMAL\(.+\))$/.test(s))return 'number'
   if(['VARCHAR','STRING'].includes(s))return 'text'

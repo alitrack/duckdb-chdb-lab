@@ -2,6 +2,27 @@
 
 [Open the lab](https://alitrack.github.io/duckdb-chdb-lab/?lang=en#left-join) · [中文说明](README_cn.md)
 
+## [Business acceptance](https://alitrack.github.io/duckdb-chdb-lab/multi.html?lang=en)
+
+Select **Try a shared error**, then **Run all**. The synthetic original queries both bill department A for 400. Independent expected rows specify 300. The summary also totals 700 against 600 in the source. The rewrite corrects only chDB. The original remains part of the verdict.
+
+Open Independent expected results to edit, import or save a separate JSON file (1 MiB). Use one entry per case and at least one full expected row with unique keys. Use strings or null, including quoted decimal numbers. Comparison uses each result's types and configured tolerances. Use independently verified values. Reloading a plan clears expectations. The report includes them.
+
+```json
+{
+  "cases": [{
+    "id": "bill",
+    "expected": [{"dept":"A","billed":"300"},{"dept":"B","billed":"300"}],
+    "rules": [{"column":"billed","min":"0","detail":["visits","cost"]}]
+  }],
+  "joins": [{"parent":["visits","id"],"child":["payments","visit_id"]}]
+}
+```
+
+Optional numeric rules accept inclusive `min` and `max` strings and `integer: true`. Null violates numeric rules. `detail` compares the exact result sum with the entire mapped detail column on each engine. Empty or null-containing totals fail. Source checks read up to 10,000 rows and 64 referenced columns per table, with an error on overflow. Use ASCII identifiers for these columns.
+
+Each declared single-column join checks exact key text, empty keys, duplicate parent keys and orphan child keys. Multiple children indicate potential fanout, a warning alone. Counts sum both engines. Passing requires all original and rewrite phases to agree with each other across engines and with the supplied expectations within tolerance, no rule failures, data errors or execution errors. Without expectations the page only compares engines. Run `node accept_test.mjs` and `uv run --with playwright --with duckdb python check_accept.py` after building.
+
 ## [Multi-table checks](https://alitrack.github.io/duckdb-chdb-lab/multi.html?lang=en)
 
 Load the synthetic JOIN demo and run all. It intentionally compares different SQL. A bill with two payments raises the joined total from 300 to 400. Explicitly substituting zero for a missing payment changes NULL to zero. Both rewrites match on these fixtures. Shared mistakes in both queries still require an independent expected result.

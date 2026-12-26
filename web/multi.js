@@ -1,3 +1,4 @@
+import {validate as checkTruth,inspect} from './accept.mjs'
 import {start} from './engine.js'
 import {register} from './files.js'
 import {compare} from './compare.mjs'
@@ -7,7 +8,9 @@ let pref,report
 try{pref=localStorage.getItem('dc-lang')}catch{}
 const zh=(url.searchParams.get('lang')||pref)==='zh',t=(a,b)=>zh?b:a
 document.documentElement.lang=t('en','zh-CN')
-const labels={title:t('Multi-table checks','多表迁移体检'),lang:t('中文','English'),local:t('Single file','单表对比'),
+const labels={auditDemo:t('Try a shared error','试用两端同错示例'),acceptTitle:t('Independent expected results (optional)','独立预期值与业务规则（可选）'),
+  acceptHint:t('One JSON file for all cases. Use strings or null for expected cells. The plan excludes these values. Loading a plan clears them.','所有用例共用一个 JSON 文件。预期单元格使用字符串或 null。保存方案不含预期值，打开方案后请重新导入。'),
+  exportTruth:t('Save expectations','保存预期文件'),resetTruth:t('Clear expectations','清空预期'),title:t('Multi-table checks','多表迁移体检'),lang:t('中文','English'),local:t('Single file','单表对比'),
   intro:t('Map each file to a table, then compare queries by key. The demo shows how a one-to-many JOIN duplicates a bill and how a missing payment changes an average.',
   '每份文件对应一张表，按结果主键批量对比。示例演示一次住院有多笔缴费时费用如何被重复累计，以及缺少缴费记录时均值如何变化。'),
   demo:t('Load synthetic JOIN demo','载入模拟 JOIN 示例'),config:t('Save plan','保存方案'),loadTitle:t('Open plan or batch JSON','打开方案或批量用例 JSON'),
@@ -87,12 +90,15 @@ $('load').onchange=action(async()=>{
   requireOK(file.size<=MiB,'Plan > 1 MiB');const data=JSON.parse(await file.text()),batch=Array.isArray(data)
   requireOK(batch||data?.format==='dc-plan/1',t('Invalid plan','无效方案'))
   const cases=validate(batch?data:data.cases)
-  if(!batch){const tables=mapping(data.tables);$('tables').replaceChildren();for(const m of tables)addTable(m.alias,m.filename)}
+  if(!batch)mapping(data.tables)
+  resetTruth()
+  if(!batch){const tables=data.tables;$('tables').replaceChildren();for(const m of tables)addTable(m.alias,m.filename)}
   $('cases').replaceChildren();for(const q of cases)addCase(q)
   say(batch?t('Cases loaded. Check result keys.','已导入用例，请核对主键。'):t('Select a file for each table.','请为每张表重新选择文件。'))
 })
 $('form').oninput=clear;$('addTable').onclick=()=>addTable();$('addCase').onclick=()=>addCase()
 $('demo').onclick=()=>{
+  resetTruth()
   $('tables').replaceChildren();$('cases').replaceChildren()
   addTable('visits','',new File(['id,dept,period,cost\n1,A,1,100\n2,A,1,200\n3,A,2,300\n4,B,1,120\n'],'visits.csv'))
   addTable('payments','',new File(['visit_id,amount\n1,20\n1,30\n2,60\n4,10\n'],'payments.csv'))
@@ -102,7 +108,74 @@ $('demo').onclick=()=>{
   const avg='SELECT dept, period, avg(p.amount) AS paid'+join
   addCase({id:'missing',key:'dept,period',duck:avg,ch:'SELECT dept, period, avg(coalesce(p.amount,0)) AS paid'+join,fix:avg})
 }
-function display(record){
+function resetTruth(){clear();$('truth').value='';$('truthFile').value='';$('acceptance').open=false}
+$('resetTruth').onclick=resetTruth
+$('truthFile').onchange=action(async()=>{
+  const file=$('truthFile').files[0];$('truthFile').value=''
+  if(!file)return
+  $('truth').value='{}';$('acceptance').open=true
+  requireOK(file.size<=MiB,'JSON > 1 MiB')
+  const text=await file.text();JSON.parse(text);$('truth').value=text
+})
+function expected(config){
+  const text=$('truth').value.trim()
+  requireOK(new Blob([text]).size<=MiB,'JSON > 1 MiB')
+  return checkTruth(JSON.parse(text),config)
+}
+$('exportTruth').onclick=()=>{
+  try{const file=blob(expected(plan()));requireOK(file.size<=MiB,'JSON > 1 MiB');save(file,'expected')}
+  catch(e){clear();say(e.message,'error')}
+}
+$('auditDemo').onclick=()=>{
+  resetTruth();$('tables').replaceChildren();$('cases').replaceChildren()
+  addTable('visits','',new File(['id,dept,cost\n1,A,100\n2,A,200\n3,B,300\n'],'visits.csv'))
+  addTable('payments','',new File(['visit_id,amount\n1,20\n1,30\n2,60\n9,10\n'],'payments.csv'))
+  const bad='SELECT dept, sum(cost) AS billed FROM visits v LEFT JOIN payments p ON v.id=p.visit_id GROUP BY dept'
+  const good='SELECT dept, sum(cost) AS billed FROM visits GROUP BY dept'
+  addCase({id:'bill',key:'dept',duck:bad,ch:bad,fix:good})
+  $('truth').value=JSON.stringify({cases:[{id:'bill',expected:[{dept:'A',billed:'300'},{dept:'B',billed:'300'}],rules:[{column:'billed',min:'0',detail:['visits','cost']}]}],joins:[{parent:['visits','id'],child:['payments','visit_id']}]},null,2)
+  $('acceptance').open=true
+}
+const engines=['DuckDB','chDB']
+function quality(joins){
+  let problems=0,risks=0
+  for(const j of joins){
+    const panel=node('details');panel.open=true
+    panel.append(node('summary',j.parent.join('.')+' → '+j.child.join('.')))
+    j.sides.forEach((issues,i)=>{
+      const risk=issues.filter(v=>v.rule==='fanout').length,n=issues.length-risk
+      problems+=n;risks+=risk
+      panel.append(node('p',engines[i]+t(` · Data issues ${n} · Fanout risks ${risk}`,` · 数据问题 ${n} · JOIN 放大风险 ${risk}`)))
+      if(issues.length)panel.append(node('pre',JSON.stringify(issues.slice(0,100),null,2)))
+    })
+    panel.dataset.state=j.sides.some(x=>x.length)?'diff':'match';$('results').append(panel)
+  }
+  return {problems,risks}
+}
+function matrix(panel,audit,cells){
+  if(cells.length){
+    const box=node('div'),grid=node('table');box.className='scroll'
+    const header=grid.insertRow()
+    for(const h of [t('Key','主键'),t('Field','字段'),...engines,t('Expected','预期值')])header.append(node('th',h))
+    for(const row of cells){
+      const tr=grid.insertRow()
+      for(const v of row)tr.append(node('td',v===undefined?'—':JSON.stringify(v)))
+    }
+    box.append(grid);panel.append(box)
+  }
+  const box=node('div'),grid=node('table');box.className='scroll'
+  const header=grid.insertRow()
+  for(const title of [t('Against expected','对照预期'),t('Differences','差异'),t('Tolerated','容差内'),t('Rule failures','违反规则')])header.append(node('th',title))
+  audit.forEach((a,i)=>{
+    const row=grid.insertRow()
+    for(const v of [engines[i],a.differences.length,a.tolerated,a.violations.length])row.append(node('td',v))
+  })
+  box.append(grid);panel.append(box)
+  audit.forEach((a,i)=>{
+    if(a.differences.length||a.violations.length||a.totals.length)panel.append(node('pre',engines[i]+'\n'+JSON.stringify({...a,differences:a.differences.slice(0,100),violations:a.violations.slice(0,100)},null,2)))
+  })
+}
+function display(record,cells){
   const {id,phase,error,changes,matched,tolerated}=record
   const panel=node('details'),name=id+' · '+(phase==='original'?t('Original','原始'):t('Rewrite','改写'))
   const empty=!error&&!matched&&!changes.length
@@ -124,10 +197,15 @@ function display(record){
     box.append(grid);panel.append(box)
   }
   if(!error)panel.append(node('small',t('Rows · ','结果行数 · ')+record.counts.join(' / ')))
+  if(record.audit){
+    if(record.rejected){panel.dataset.state='diff';panel.open=true;panel.querySelector('summary').append(t(' · Acceptance failed',' · 业务验收未通过'))}
+    matrix(panel,record.audit,cells)
+  }
   $('results').append(panel)
 }
 $('run').onclick=action(async()=>{
   const config=plan(),tables=config.tables.map(({alias},i)=>({alias,file:$('tables').children[i].file}))
+  const spec=$('truth').value.trim()?expected(config):null
   let total=0
   for(const {alias,file} of tables){
     requireOK(file?.size&&/\.(csv|parquet)$/i.test(file.name),alias+' · '+t('Select CSV or Parquet','请选择 CSV 或 Parquet'))
@@ -141,24 +219,45 @@ $('run').onclick=action(async()=>{
     const {sources,execute}=await register(engine,tables,t),records=[]
     const data={format:'dc-multi/1',time:new Date().toISOString(),versions:engine.versions,config,sources,records}
     const info=node('details');info.append(node('summary',t('Files and inferred types','文件与字段类型')),node('pre',JSON.stringify(sources,null,2)));$('results').append(info)
+    const checks=spec?await inspect(spec,execute):null
+    if(checks){
+      data.acceptance={spec,joins:checks.joins,...quality(checks.joins)}
+      $('results').append(node('small',t('First 100 findings per list. Download for all.','每类预览前 100 项，下载查看全部。')))
+    }
     let bytes=blob(data).size
     for(const q of config.cases){
       for(const phase of q.fix?['original','rewrite']:['original']){
         const record={id:q.id,phase}
+        let cells=[]
         say(q.id+' · '+phase)
         try{
           const queries=[q.duck,phase==='original'?q.ch:q.fix].map(s=>s.trim().replace(/;$/,''))
           const pair=await execute(queries)
           Object.assign(record,compare(...pair,q.key.split(',').map(k=>k.trim()),q.tol,q.fields),{counts:pair.map(x=>x.rows.length),outputs:pair.map(x=>x.meta)})
+          if(checks){
+            record.audit=checks.audit(pair,q)
+            cells=checks.preview(pair,q,record.audit)
+            record.rejected=record.audit.some(a=>a.differences.length||a.violations.length)
+          }
         }catch(e){record.error=String(e.message||e)||'Error'}
         bytes+=blob(record).size
         requireOK(bytes<=16*MiB,'Report > 16 MiB')
-        records.push(record);display(record)
+        records.push(record);display(record,cells)
       }
+    }
+    if(checks){
+      const a=data.acceptance
+      a.rejected=records.filter(r=>r.rejected).length
+      a.passed=!a.problems&&!records.some(r=>r.error||r.rejected||r.changes.length)
     }
     report=blob(data);requireOK(report.size<=16*MiB,'Report > 16 MiB')
     const failed=records.filter(r=>r.error).length,different=records.filter(r=>r.changes?.length).length
     say(t(`${records.length} checks · ${different} with differences · ${failed} errors`,`${records.length} 项对比 · ${different} 项有差异 · ${failed} 项错误`),failed?'error':different?'diff':'idle')
+    if(checks){
+      const a=data.acceptance
+      const decision=a.passed?t('Passed','通过'):t('Failed','未通过')
+      say($('status').textContent+'\n'+decision+t(` · Business failures ${a.rejected} · Data issues ${a.problems} · Fanout risks ${a.risks} (counts per engine summed)`,` · 业务不符 ${a.rejected} 项 · 数据问题 ${a.problems} 项 · 放大风险 ${a.risks} 项（按引擎分别计数）`),a.passed?'match':'diff')
+    }
     $('save').disabled=false
   }finally{await engine.close()}
 })

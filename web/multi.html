@@ -5,8 +5,11 @@ main{display:block;max-width:1120px;margin:auto}fieldset{border:none;padding:0;m
 </style>
 <header><b>◧　SQL Lab</b><a id="local" href="local.html">CSV / Parquet</a><button id="lang"></button></header>
 <main><small>DUCKDB × CHDB　/　JOIN</small><h1 id="title"></h1><p id="intro"></p>
-<fieldset id="form" disabled><div class="bar"><button id="demo"></button><button id="config"></button><label><span id="loadTitle"></span><input id="load" type="file" accept=".json"></label></div>
+<fieldset id="form" disabled><div class="bar"><button id="demo"></button><button id="auditDemo"></button><button id="config"></button><label><span id="loadTitle"></span><input id="load" type="file" accept=".json"></label></div>
 <h2 id="t1"></h2><div id="tables"></div><button id="addTable"></button>
 <h2 id="t2"></h2><small id="tip"></small><div id="cases"></div><button id="addCase"></button>
+<details id="acceptance"><summary id="acceptTitle"></summary><p id="acceptHint"></p>
+<div class="bar"><label>JSON<input type="file" id="truthFile" accept=".json"></label><button id="exportTruth"></button><button id="resetTruth"></button></div>
+<textarea id="truth" aria-label="Expected results JSON" spellcheck="false"></textarea></details>
 <h2 id="t3"></h2><div class="bar"><button id="run"></button><button id="save" disabled></button></div></fieldset>
 <div id="status" role="status"></div><div id="results"></div><small id="limits"></small></main><script type="module" src="multi.js"></script></html>
