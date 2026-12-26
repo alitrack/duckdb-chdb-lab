@@ -83,13 +83,14 @@ with sync_playwright() as pw:
     p.fill("#duck", "SELECT 1 UNION ALL SELECT 2")
     p.fill("#ch", "SELECT 1")
     assert run() == "diff" and p.locator("td.diff").count() == 2
-    for sql in [
-        "SELECT 9007199254740993::BIGINT",
-        "SELECT DATE '2024-01-01'",
-        "SELECT * FROM range(101)",
+    for sql, message in [
+        ("SELECT 9007199254740993::BIGINT", "Unsupported value or range"),
+        ("SELECT DATE '2024-01-01'", "Cast dates and complex values to text"),
+        ("SELECT * FROM range(101)", "Limit exceeded"),
     ]:
         p.fill("#duck", sql)
         assert run() == "error" and not p.inner_text("#out")
+        assert message in p.inner_text("#status")
     p.fill("#duck", "SELECT 1")
     p.fill("#ch", "INVALID")
     assert run() == "error" and not p.inner_text("#out")

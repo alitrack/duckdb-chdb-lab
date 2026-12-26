@@ -11,3 +11,14 @@
 [用例库](web/cases.json) 可独立读取。`text` 依次存放英文标题、中文标题、英文解释和中文解释。`duck` 与 `ch` 是原始查询，`native` 是 DuckDB 和 ClickHouse 的原生结果行。可选的 `fix` 在 ClickHouse 端执行，期望值为第一行。复测命令见[英文说明](README.md#reuse-the-case-library)。JSON 扩展随站点提供。[首笔费用](https://alitrack.github.io/duckdb-chdb-lab/?lang=zh#first-fee)展示如何保留最早的空值。[重音字母](https://alitrack.github.io/duckdb-chdb-lab/?lang=zh#unicode-case)只处理示例中的 é。
 
 仅输入可信的小型 SELECT，避免敏感数据、内部分号、注释和输出子句。ClickHouse 端会追加 JSON 输出设置。引擎状态持续到刷新，SQL 可能访问外部资源。请显式排序。逐位置比较值，忽略列名和 SQL 类型。数字采用 JS 精度，高精度金额、日期和复杂类型请在两端转文本。超过 100 行或 20 列会报错，此限制在执行后检查，无法限制查询内存和时间。
+## [批量迁移体检](https://alitrack.github.io/duckdb-chdb-lab/batch.html?lang=zh)
+
+点击一次运行 50 个原始用例和 28 个改写。每批新建两个引擎，批内复用。改写时会重跑 DuckDB 基准查询。展开查看两端 SQL、结果和错误。单项报错会继续下一项，缺失函数按报错文本识别。
+
+用例文件是 UTF-8 JSON 数组，支持 1 至 100 例，上限 1 MiB。每个 ID 唯一，由英文字母或数字开头，可含点、下划线和连字符，最多 80 个字符。每条 SQL 最多 16000 个 UTF-16 单元。导入会替换当前用例库，点击运行才执行。仅使用可信文件。
+
+```json
+[{"id":"length","duck":"SELECT length('杭州A')","ch":"SELECT length('杭州A')","fix":"SELECT lengthUTF8('杭州A')"}]
+```
+
+JSON 和 CSV 包含本轮 SQL、版本和实际结果，请妥善保管。历史对比只读取 JSON，不执行其中的查询。可在运行前后导入，按用例 ID 与原始或改写阶段配对。SQL 已变更单独列出。原本一致变为差异或错误、原本差异变为错误都计为新增回归。两端仍然一致但数值一起改变会标为内容变化。错误文本可能随语言和版本变化。JSON 报告上限 16 MiB，超限会停止并禁止导出残缺报告。刷新或切换语言清空本页。

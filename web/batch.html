@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Batch checks · SQL Lab</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
+<style>
+article{padding:24px 3%}label{display:block;font-size:14px;font-weight:600}input{display:block;margin:8px 0 0;max-width:100%}section{padding:16px}h1{margin-bottom:10px}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto}#list{display:grid;gap:6px}summary{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font:15px system-ui;color:#1d3649}summary:before{content:'+'}details[open] summary:before{content:'−'}summary b{font:600 14px monospace;overflow-wrap:anywhere}em{font:600 14px system-ui;color:#006b5a}em:not(.match){color:#9b401a}small{overflow-wrap:anywhere}progress{width:100%;accent-color:#006b5a;margin-top:20px}#counts{font-weight:600;line-height:2}#warning{color:#9b401a;overflow-wrap:anywhere}#list details{min-width:0}#files{margin:18px 0}#buttons{margin:16px 0}#home{margin-right:auto}button:disabled{cursor:default}#versions{white-space:pre-wrap}
+</style>
+<header><a id="home" href="./">← SQL Lab</a><a href="cases.json" download>cases.json ↓</a><button id="lang"></button></header>
+<article><h1></h1><p id="intro"></p>
+<div class="grid" id="files">
+<section><label><span id="source"></span><input id="cases" disabled type="file" accept=".json"></label><small id="size"></small></section>
+<section><label><span id="baseline"></span><input id="prior" disabled type="file" accept=".json"></label><small id="previous"></small></section></div>
+<div class="bar"><button id="run" disabled></button><button id="reset" disabled></button><button id="forget" disabled></button></div>
+<p role="alert" id="warning"></p><progress max="1" value="0"></progress>
+<h2 id="status" role="status"></h2><small id="versions"></small><div id="counts"></div>
+<div class="bar" id="buttons"><button disabled id="json">JSON ↓</button><button disabled id="csv">CSV ↓</button></div>
+<div id="list"></div></article><script type="module" src="batch.js"></script></html>

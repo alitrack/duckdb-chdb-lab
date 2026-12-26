@@ -20,11 +20,25 @@ To reproduce the three native clients with ClickHouse 26.12.8.12, run from this 
 uv run --python 3.12 --with duckdb==2.0.1 --with chdb==4.6.0 --with chdb-core==26.12.0 python native.py /path/to/clickhouse > results.jsonl
 ```
 
+## [Batch checks](https://alitrack.github.io/duckdb-chdb-lab/batch.html?lang=en)
+
+Run all 50 originals and 28 rewrites with one click. Each batch opens fresh engines and shares them across its cases. Each rewrite reruns DuckDB and compares with the revised ClickHouse query. Expand a row for actual SQL, results or errors. Missing functions are inferred from diagnostic text. One failed query does not stop the queue.
+
+Import an optional UTF-8 JSON array (1–100 unique cases, ≤1 MiB). IDs start with a letter or digit and contain up to 80 ASCII letters, digits, dots, underscores or hyphens. Each query allows up to 16,000 UTF-16 units. The checks do not sandbox SQL. Inspect files before running them. Imported cases replace the active library until reset or reload.
+
+```json
+[{"id":"length","duck":"SELECT length('杭州A')","ch":"SELECT length('杭州A')","fix":"SELECT lengthUTF8('杭州A')"}]
+```
+
+JSON and CSV export the current run with engine versions, SQL and observed data. Keep sensitive exports private. Reload a JSON report (≤16 MiB) as a baseline, before or after running. Reports are compared locally by ID and phase. A changed query is flagged separately. A prior match becoming a mismatch or error, or a difference becoming an error, counts as a regression. A match with different values on both sides counts as changed. Error text can vary by language and version. Reloading or switching languages clears the page. Oversize JSON stops the batch without a partial export.
+
 ## Reproduce on Linux
 
 ```sh
 bash build.sh
+node test.mjs
 uv run --with playwright python check.py
+uv run --with playwright python check_batch.py
 python3 -m http.server 8080 --bind 127.0.0.1 --directory web
 ```
 
