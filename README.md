@@ -2,6 +2,16 @@
 
 [Open the lab](https://alitrack.github.io/duckdb-chdb-lab/?lang=en#left-join) · [中文说明](README_cn.md)
 
+## [Multi-table checks](https://alitrack.github.io/duckdb-chdb-lab/multi.html?lang=en)
+
+Load the synthetic JOIN demo and run all. It intentionally compares different SQL. A bill with two payments raises the joined total from 300 to 400. Explicitly substituting zero for a missing payment changes NULL to zero. Both rewrites match on these fixtures. Shared mistakes in both queries still require an independent expected result.
+
+Map 1–8 CSV or Parquet files (16 MiB combined) to unique ASCII identifiers. Use matching result names and comma-separated nonempty unique key columns such as `dept,period`. Every tuple must be unique on each side. Set `{"cost":"0.01","days":"0"}` to override the default absolute tolerance for numeric non-key fields. Values are decimal strings. Query errors are recorded per phase. File registration errors stop the run.
+
+Save a `dc-plan/1` JSON plan to reuse queries, aliases, filenames, keys and tolerances. Reopening a plan clears files. Select replacements by alias. Opening a batch case array keeps the mapped tables and replaces cases. Add `key`, `tol` and `fields` if needed (defaults `id`, `0` and `{}`). Each query needs a keyed result, so adapt scalar presets first. Original and optional `fix` run separately. Limits are 100 cases, 1 MiB per plan, 10,000 rows × 64 columns per side and 16 MiB per report. Preview shows up to 100 changes per phase. `dc-multi/1` reports include all differences, SQL, filenames, types, engine versions and errors. They use a separate format from batch history. Protect both files and use trusted SQL with de-identified data.
+
+Run `node multi_test.mjs` and `uv run --with playwright --with duckdb python check_multi.py` after building.
+
 ## [Compare a local file](https://alitrack.github.io/duckdb-chdb-lab/local.html?lang=en)
 
 Choose a comma-separated UTF-8 CSV with headers or a Parquet file. Both engines independently read the same bytes as `src`. Try the synthetic discharge example, then change `avg(cost)` to `avg(cost)+1` on one side. Run again with absolute tolerance `1`. The example compares discharge counts, mean cost, drug cost share and mean length of stay by department.

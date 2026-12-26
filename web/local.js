@@ -11,6 +11,7 @@ const labels={home:t('← Queries','← 单条对比'),lang:t('中文','English'
   '浏览器本地处理 · 文件上限 16 MiB · 每端结果最多 10000 行 × 64 列 · 报告上限 16 MiB。仅用可信 SQL 和脱敏数据。CSV 自动推断可能改变编码值。切换语言将清空本页。')}
 for(const [id,text] of Object.entries(labels))$(id).textContent=text
 document.documentElement.lang=t('en','zh-CN');document.title='SQL Lab · '+labels.title
+$('multi').href='multi.html?lang='+t('en','zh');$('multi').textContent=t('Multi-table checks','多表体检')
 $('home').href='./?lang='+t('en','zh')
 $('lang').onclick=()=>{const lang=t('zh','en');try{localStorage.setItem('dc-lang',lang)}catch{}url.searchParams.set('lang',lang);location.href=url}
 const limit=16*1024*1024
@@ -46,30 +47,12 @@ function sql(id){
   if(!/^select\b/i.test(s)||s.includes(';'))throw Error(t('One SELECT per side','两端各输入一条 SELECT'))
   return s
 }
-async function execute(engine,bytes,parquet,queries){
-  const [c,h]=engine.clients,name=parquet?'input.parquet':'input.csv'
-  await h.putFile('/'+name,bytes.slice());await engine.db.registerFileBuffer(name,bytes)
-  const duck=parquet?`read_parquet('${name}')`:`read_csv('${name}',header=true,delim=',')`
-  const ch=`WITH src AS (SELECT * FROM file('/${name}','${parquet?'Parquet':'CSVWithNames'}')) `
-  const describe=async s=>(await c.query('DESCRIBE '+s)).toArray().map(r=>({name:r.column_name,type:r.column_type}))
-  // JSONCompactStrings renders SQL NULL as a printable string. Keep JSON null
-  // and recover raw number tokens before JS rounding can change large keys.
-  const click=async s=>JSON.parse((await h.query(ch+s+' SETTINGS output_format_json_quote_denormals=1','JSONCompact')).text(),(_,v,ctx)=>{
-    if(typeof v==='boolean')return String(v)
-    if(typeof v!=='number')return v
-    if(!ctx?.source)throw Error(t('Update browser for lossless JSON','请升级浏览器以支持无损 JSON'))
-    return ctx.source
-  })
-  await c.query('CREATE VIEW src AS SELECT * FROM '+duck)
-  const inputs=[await describe('src'),(await click('SELECT * FROM src LIMIT 0')).meta]
+async function execute(engine,file,queries){
+  const {register}=await import('./files.js')
+  const session=await register(engine,[{alias:'src',file}],t)
+  const inputs=session.sources[0].inputs
   schema($('schema'),t('Source types','文件字段类型'),inputs)
-  const meta=await describe(queries[0])
-  const d=await c.query(`SELECT CAST(COLUMNS(*) AS VARCHAR) FROM (${queries[0]}\n) AS q LIMIT 10001`)
-  const right=await click(`SELECT * FROM (${queries[1]}\n) AS q LIMIT 10001`)
-  if(d.numRows>10000||right.data.length>10000||d.numCols>64||right.meta.length>64)throw Error(t('Result exceeds 10,000 rows or 64 columns','结果超过 10000 行或 64 列'))
-  const cols=Array.from({length:d.numCols},(_,j)=>d.getChildAt(j))
-  const rows=Array.from({length:d.numRows},(_,i)=>cols.map(col=>col.get(i)))
-  return {inputs,pair:[{meta,rows},{meta:right.meta,rows:right.data}]}
+  return {inputs,pair:await session.execute(queries)}
 }
 $('run').onclick=async()=>{
   clear();$('schema').replaceChildren()
@@ -81,7 +64,7 @@ $('run').onclick=async()=>{
     const queries=[sql('duck'),sql('ch')],key=$('key').value.trim(),tolerance=$('tol').value.trim()
     $('status').textContent=t('Reading both engines…','正在两端读取…')
     engine=await start()
-    const {inputs,pair}=await execute(engine,new Uint8Array(await file.arrayBuffer()),/\.parquet$/i.test(file.name),queries)
+    const {inputs,pair}=await execute(engine,file,queries)
     const outputs=pair.map(r=>r.meta),counts=pair.map(r=>r.rows.length),out=$('results')
     schema(out,t('Result types','结果字段类型'),outputs)
     for(const [i,{meta,rows}] of pair.entries()){
