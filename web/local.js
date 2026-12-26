@@ -104,3 +104,4 @@ $('run').onclick=async()=>{
 $('save').onclick=()=>{
   const a=node('a','');a.href=URL.createObjectURL(download);a.download='differences.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
+$('workspace').disabled=false

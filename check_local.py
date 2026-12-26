@@ -31,6 +31,15 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
 
     requests = []
     p.on("request", lambda req: requests.append((req.method, req.url)))
+
+    # Hold the module until the initial markup is visible.
+    def delayed(route):
+        p.locator("#sample").wait_for(state="attached")
+        assert p.locator("#sample").is_disabled()
+        assert p.locator("#file").is_disabled()
+        route.continue_()
+
+    p.route("**/local.js", delayed, times=1)
     p.goto(url)
     p.click("#local")
     p.click("#sample")
