@@ -16,8 +16,8 @@ class Quiet(SimpleHTTPRequestHandler):
 
 cases = json.loads(Path("web/cases.json").read_text())
 assert (
-    len({i["id"] for i in cases}) == len(cases) == 14
-    and sum("fix" in i for i in cases) == 6
+    len({i["id"] for i in cases}) == len(cases) == 50
+    and sum("fix" in i for i in cases) == 28
 )
 server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory="web"))
 threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -28,8 +28,19 @@ with sync_playwright() as pw:
     errors = []
     p.on("pageerror", lambda e: errors.append(str(e)))
     p.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    requests = []
+    p.on("request", lambda r: requests.append(r.url))
     p.goto(url)
     p.wait_for_selector("nav button")
+    for kind, n in [("same", 14), ("pair", 14), ("equal", 22), ("", 50)]:
+        p.select_option("#kind", kind)
+        assert p.locator("nav button:visible").count() == n
+    for topic in {i["topic"] for i in cases}:
+        p.select_option("#topic", topic)
+        assert p.locator("nav button:visible").count() == sum(
+            i["topic"] == topic for i in cases
+        )
+    p.select_option("#topic", "")
     assert p.locator("html").get_attribute("lang") == "en"
 
     def run(button="#run"):
@@ -61,8 +72,12 @@ with sync_playwright() as pw:
                 ]
                 for row in p.locator("#out table").all()
             ]
+            assert not any(isinstance(v, bool) for row in got for v in row)
             assert got == target, (got, target)
             print(i["id"], fix, state, flush=True)
+    assert p.inner_text("#dv") == "v1.4.3" and p.inner_text("#cv") == "26.5.1.1"
+    assert all(u.startswith((url, "blob:")) for u in requests), requests
+    assert any(u.endswith("json.duckdb_extension.wasm") for u in requests)
     print(p.inner_text("#dv"), p.inner_text("#cv"), errors)
     assert not errors
     p.fill("#duck", "SELECT 1 UNION ALL SELECT 2")
@@ -78,6 +93,8 @@ with sync_playwright() as pw:
     p.fill("#duck", "SELECT 1")
     p.fill("#ch", "INVALID")
     assert run() == "error" and not p.inner_text("#out")
+    p.click("#case-empty-number")
+    p.fill("#ch", "SELECT 123")
     p.click("#reset")
     assert run() == "same"
     p.set_viewport_size({"width": 390, "height": 844})
@@ -95,6 +112,10 @@ with sync_playwright() as pw:
     p.wait_for_selector("html[lang=zh-CN] nav button")
     assert p.url.endswith("#left-join") and run() == "diff" and run("#fix") == "same"
     assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    p.select_option("#topic", "text")
+    p.select_option("#kind", "same")
+    p.click("#case-utf8-length")
+    assert run() == "diff" and run("#fix") == "same"
     p.goto(url)
     p.wait_for_selector("html[lang=zh-CN] nav button")
     assert not errors, errors

@@ -7,7 +7,22 @@ const say=(text,state='idle')=>{status.textContent=text;status.dataset.state=sta
 const show=v=>v===null?'NULL':JSON.stringify(v)
 let item, list, engines
 function clear(){out.replaceChildren();say(t('Ready to compare','等待运行'))}
+const topic=$('#topic'), kind=$('#kind')
+const labels={money:t('Money','金额'),care:t('Healthcare','医疗统计'),time:t('Calendar','时间'),join:t('Joins','连接'),window:t('Windows','窗口'),text:t('Strings','字符串'),nested:t('Nested data','复杂类型'),errors:t('Edge cases','异常与边界')}
+const modes={same:t('Same SQL · different values','相同 SQL · 值不同'),pair:t('Paired SQL · different values','不同写法 · 值不同'),equal:t('Matching values','值相同')}
+const mode=i=>JSON.stringify(i.native[0])===JSON.stringify(i.native[1])?'equal':i.duck===i.ch?'same':'pair'
+function filter(){
+  let n=0
+  for(const i of list){
+    const visible=(!topic.value||topic.value===i.topic)&&(!kind.value||kind.value===mode(i))
+    $('#case-'+i.id).hidden=!visible
+    if(visible)n++
+  }
+  $('#total').textContent=t(`${n} cases · select to open`,`${n} 项 · 点击切换用例`)
+  $('nav').scrollTo(0,0)
+}
 function choose(i){
+  $('#mode').textContent=labels[i.topic]+' / '+modes[mode(i)]+t(' · original preset',' · 原始示例')
   $('#share').textContent=t('Copy case link','复制用例链接')
   item=i;clear();left.value=i.duck;right.value=i.ch
   url.hash=i.id;url.search='?lang='+t('en','zh');history.replaceState(null,'',url)
@@ -23,6 +38,8 @@ async function start(){
   const db=new d.AsyncDuckDB(new d.ConsoleLogger(),new Worker(asset('duckdb-browser-eh.worker.js')))
   const [ch]=await Promise.all([AsyncChdb.create({moduleUrl:asset('st/chdb.mjs'),wasmUrl:asset('st/chdb.wasm')}),db.instantiate(asset('duckdb-eh.wasm'))])
   await db.open({});const c=await db.connect()
+  const repo=new URL('./extensions',location.href).href.replaceAll("'","''")
+  await c.query(`SET custom_extension_repository='${repo}'`)
   $('#dv').textContent=(await c.query('SELECT version() AS v')).get(0).v
   $('#cv').textContent=(await ch.query('SELECT version()','TSV')).text().trim()
   return [c,ch]
@@ -100,7 +117,16 @@ async function init(){
   for(const [k,i] of list.entries()){
     const b=document.createElement('button');b.id='case-'+i.id;b.textContent=String(k+1).padStart(2,'0')+'　'+i.text[+zh];b.onclick=()=>choose(i);$('nav').append(b)
   }
+  for(const [el,name,values] of [[topic,t('All topics','全部主题'),labels],[kind,t('All comparisons','全部对比'),modes]]){
+    el.setAttribute('aria-label',name);el.add(new Option(name,''))
+    for(const [key,text] of Object.entries(values))el.add(new Option(text,key))
+    el.onchange=filter
+  }
+  filter()
   choose(list.find(i=>'#'+i.id===location.hash)||list[0])
+  const selected=$('#case-'+item.id),nav=$('nav')
+  const a=selected.getBoundingClientRect(),b=nav.getBoundingClientRect()
+  nav.scrollTo(a.left-b.left,a.top-b.top)
   left.oninput=right.oninput=clear
   $('#run').onclick=run;$('#reset').onclick=()=>choose(item)
   $('#fix').onclick=()=>{choose(item);right.value=item.fix;run()}
