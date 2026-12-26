@@ -70,6 +70,7 @@ async function run(){
   finally{controls.forEach(e=>e.disabled=false)}
 }
 async function init(){
+  $('#local').href='local.html?lang='+t('en','zh');$('#local').textContent=t('Local files','本地文件')
   $('#batch').href='batch.html?lang='+t('en','zh');$('#batch').textContent=t('Batch checks →','批量体检 →')
   document.documentElement.lang=t('en','zh-CN');document.title=t('SQL Lab','SQL 实验室')+' · DuckDB × chDB'
   $('#run').textContent=t('▶ Run both','▶ 两端运行');$('#reset').textContent=t('Reset','重置')

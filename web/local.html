@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SQL Lab · Local files</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
+<style>
+main{display:block;max-width:1120px;margin:auto}input{max-width:100%;padding:8px;border:1px solid #cfd8df;border-radius:6px;background:white;font:inherit}label{max-width:100%}#file{width:100%;margin-bottom:8px}#status,pre{white-space:pre-wrap;overflow-wrap:anywhere}pre{padding:12px}textarea{min-height:135px}#source{color:#006b5a}#schema{margin-bottom:16px}td,th{white-space:pre-wrap;overflow-wrap:anywhere}#results{margin-top:18px}details{padding:10px;margin:10px auto}summary{cursor:pointer}
+</style>
+<header><b>◧　SQL Lab</b><a id="home" href="./"></a><button id="lang"></button></header>
+<main><small>DUCKDB × CHDB　/　WASM</small><h1 id="title"></h1><p id="hint"></p>
+<input type="file" id="file" aria-label="CSV / Parquet" accept=".csv,.parquet">
+<div class="bar"><button id="sample"></button><span id="source"></span></div>
+<div id="schema"></div>
+<div class="grid"><section><strong>DuckDB</strong><textarea aria-label="DuckDB SQL" id="duck">SELECT * FROM src</textarea></section>
+<section><strong>chDB</strong><textarea aria-label="chDB SQL" id="ch">SELECT * FROM src</textarea></section></div>
+<div class="bar"><label><span id="keyLabel"></span> <input id="key" size="12" value="id"></label><label><span id="tolLabel"></span> <input id="tol" size="8" value="0"></label><button id="run"></button><button id="save" disabled></button></div>
+<p id="status" role="status"></p><div id="results"></div><small id="limits"></small></main><script type="module" src="local.js"></script></html>

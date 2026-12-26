@@ -17,6 +17,9 @@ for file in duckdb-wasm apache-arrow flatbuffers tslib; do
   fetch "$file.esm.js" "https://api.github.com/repos/alitrack/stocks-parquet-demo/contents/web/vendor/$file.esm.js?ref=9d20ff355572e4a0a62c51a8dc74c6c79575e0e0"
   cp ".cache/$file.esm.js" web/vendor/
 done
+fetch parquet.wasm https://extensions.duckdb.org/v1.4.3/wasm_eh/parquet.duckdb_extension.wasm
+printf '%s  .cache/parquet.wasm\n' 22765c8f7dc741cda2b571a66ac7bb355295d7d69a6c37e5315b265672984f55 | sha256sum -c -
+install -Dm644 .cache/parquet.wasm web/extensions/v1.4.3/wasm_eh/parquet.duckdb_extension.wasm
 fetch json.wasm https://extensions.duckdb.org/v1.4.3/wasm_eh/json.duckdb_extension.wasm
 printf '%s  .cache/json.wasm\n' b997276c8e15cc3ebdeda340d73d15dc1c4f4755ad281280451cb0a2f79302e9 | sha256sum -c -
 install -Dm644 .cache/json.wasm web/extensions/v1.4.3/wasm_eh/json.duckdb_extension.wasm

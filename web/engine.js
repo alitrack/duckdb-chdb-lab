@@ -7,7 +7,7 @@ export async function start(){
   const repo=new URL('./extensions',location.href).href.replaceAll("'","''")
   await c.query(`SET custom_extension_repository='${repo}'`)
   const versions=[(await c.query('SELECT version() AS v')).get(0).v,(await ch.query('SELECT version()','TSV')).text().trim()]
-  return {clients:[c,ch],versions,close:()=>Promise.allSettled([db.terminate(),ch.terminate()])}
+  return {db,clients:[c,ch],versions,close:()=>Promise.allSettled([db.terminate(),ch.terminate()])}
 }
 function value(v,t){
   if(typeof v==='bigint')v=Number(v)

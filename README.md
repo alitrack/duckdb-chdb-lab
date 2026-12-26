@@ -2,6 +2,14 @@
 
 [Open the lab](https://alitrack.github.io/duckdb-chdb-lab/?lang=en#left-join) · [中文说明](README_cn.md)
 
+## [Compare a local file](https://alitrack.github.io/duckdb-chdb-lab/local.html?lang=en)
+
+Choose a comma-separated UTF-8 CSV with headers or a Parquet file. Both engines independently read the same bytes as `src`. Try the synthetic discharge example, then change `avg(cost)` to `avg(cost)+1` on one side. Run again with absolute tolerance `1`. The example compares discharge counts, mean cost, drug cost share and mean length of stay by department.
+
+Use one trusted SELECT per side with identical unique output names. Set a single nonblank unique result key. Keys use exact rendered text, never tolerance. Row and column order do not matter. One difference means a changed cell or one unmatched row. Numeric non-key cells use exact decimal comparison of engine output with optional absolute tolerance (default zero). Type families are checked separately from type spellings. Cast unsupported types to text. CSV inference can drop leading zeros or change precision. Check both schemas and prefer typed Parquet for identifiers. An empty pair provides no evidence about actual values.
+
+The page processes files locally. SQL is not sandboxed. Use de-identified files and protect exports containing filenames, SQL and values. Reloading or changing languages resets the page. Limits are 16 MiB per file and JSON report, 10,000 rows and 64 columns per query result. Preview shows 20 rows per engine and 100 differences. Export includes all differences, with unmatched rows in `names` order. Run in a recent browser with JSON reviver source support. After building, run `node local_test.mjs` and `uv run --with playwright --with duckdb python check_local.py` with Chromium installed.
+
 Run two editable SELECTs in your browser. Start with LEFT JOIN. Both engines report three rows and a total of 30. The means differ because ClickHouse supplies zero for an unmatched non-nullable amount. Run the preset rewrite to test `join_use_nulls=1`. It replaces both editors with the example and its proposed change. Reset restores the original. Changing example or language discards edits. Links identify a preset and language only. Opening a link never runs SQL.
 
 Filter 50 curated cases by topic and original result. In 14 cases identical editor SQL yields different values. In 14 others different expressions yield different values, including deliberately different choices such as ANY vs ordinary JOIN. The remaining 22 agree. The 28 rewrites target the DuckDB row for these inputs only. This sample cannot estimate compatibility. Filters change the list and leave the current editors intact.
