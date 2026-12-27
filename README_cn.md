@@ -2,6 +2,12 @@
 
 [打开中文用例](https://alitrack.github.io/duckdb-chdb-lab/?lang=zh#left-join) · [English / 本地运行](README.md)
 
+## [医院运营 SQL 判卷](https://alitrack.github.io/duckdb-chdb-lab/quiz.html?lang=zh)
+
+先点 **全部判卷**，再点 **载入参考 SQL** 重跑。每题可自行修改两端共用的一条 SELECT，返回单个非空数值，列名 `metric`。仅允许末尾有分号。请仅执行可信 SQL。切换语言或载入示例会清空修改。
+
+共 8 分，覆盖关联、分母、去重、日期、缺失值、退款、科室归属、汇总权重。两组公开模拟数据上两端都需互相一致且符合独立预期。均费和占比允许 1e-12 绝对误差，其余精确比较。通过仅代表符合这些样本。题目分类描述预设错误，不能自动推断任意 SQL 的错误根因。报告包含所填 SQL 和模拟输入。构建后安装 Chromium，运行 `uv run --with playwright python check_quiz.py`。
+
 ## [医院运营验收模板](https://alitrack.github.io/duckdb-chdb-lab/multi.html?lang=zh#hospital)
 
 选择全部或单项，点 **载入异常组 → 运行当前方案**，再载入正常组重跑。载入会替换当前方案、文件和预期值。展开原始样本可看 CSV 与统计口径。两端执行相同 SQL，两组只改变数据，[预期值单独写在模板里](web/hospital.mjs)。

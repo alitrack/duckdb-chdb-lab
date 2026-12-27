@@ -2,6 +2,12 @@
 
 [Open the lab](https://alitrack.github.io/duckdb-chdb-lab/?lang=en#left-join) · [中文说明](README_cn.md)
 
+## [Grade hospital SQL](https://alitrack.github.io/duckdb-chdb-lab/quiz.html?lang=en)
+
+Run **Grade all** on the faulty queries, then **Load reference SQL** and grade again. Edit one shared SELECT per question, returning one non-null numeric `metric`. The editor accepts an optional final semicolon and rejects internal semicolons. Run only trusted SQL. Switching language or loading a preset discards edits.
+
+Eight points cover joins, denominators, counting units, dates, missing values, refunds, attribution and aggregation. Both engines must agree with each other and the independent controls on both public fixtures. Mean and ratio allow absolute error 1e-12, others require exact values. A pass covers these examples only. Topic labels describe seeded faults. They cannot diagnose arbitrary SQL. Reports include edited SQL and synthetic inputs. After building, run `uv run --with playwright python check_quiz.py` with Chromium.
+
 ## [Hospital templates](https://alitrack.github.io/duckdb-chdb-lab/multi.html?lang=en#hospital)
 
 Choose all eight or one case. Click **Load faults** → **Run current plan**, then repeat with **Load baseline**. Loading replaces the plan, files and expectations. Expand the sample to see the original CSV and assumptions. Both engines use the same SQL. Only the data changes between runs. The expected values are fixed independently in [hospital.mjs](web/hospital.mjs).

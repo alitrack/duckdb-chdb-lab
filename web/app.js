@@ -70,6 +70,7 @@ async function run(){
   finally{controls.forEach(e=>e.disabled=false)}
 }
 async function init(){
+  $('#quiz').href='quiz.html?lang='+t('en','zh');$('#quiz').textContent=t('SQL quiz','SQL 判卷')
   $('#multi').href='multi.html?lang='+t('en','zh');$('#multi').textContent=t('Multi-table','多表体检')
   $('#local').href='local.html?lang='+t('en','zh');$('#local').textContent=t('Local files','本地文件')
   $('#batch').href='batch.html?lang='+t('en','zh');$('#batch').textContent=t('Batch checks →','批量体检 →')
