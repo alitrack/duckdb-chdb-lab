@@ -2,7 +2,7 @@ set -euo pipefail
 mkdir -p .cache web/vendor
 fetch() {
   if [ ! -s ".cache/$1" ]; then
-    curl -fsSL --connect-timeout 15 --max-time 180 --retry 3 -H "Accept: application/vnd.github.raw+json" "$2" -o ".cache/$1.part"
+    curl -fsSL --connect-timeout 15 --max-time 180 --retry 3 -w "HTTP %{http_code} $1\n" "$2" -o ".cache/$1.part"
     mv ".cache/$1.part" ".cache/$1"
   fi
 }
@@ -14,7 +14,7 @@ tar xzf .cache/ch.tgz -C web/vendor --strip-components=2 package/dist/{index.js,
 tar xzf .cache/ch.tgz -C web/vendor --strip-components=1 package/LICENSE
 tar xzf .cache/duck.tgz -C web/vendor --strip-components=2 package/dist/duckdb-eh.wasm package/dist/duckdb-browser-eh.worker.js
 for file in duckdb-wasm apache-arrow flatbuffers tslib; do
-  fetch "$file.esm.js" "https://api.github.com/repos/alitrack/stocks-parquet-demo/contents/web/vendor/$file.esm.js?ref=9d20ff355572e4a0a62c51a8dc74c6c79575e0e0"
+  fetch "$file.esm.js" "https://raw.githubusercontent.com/alitrack/stocks-parquet-demo/9d20ff355572e4a0a62c51a8dc74c6c79575e0e0/web/vendor/$file.esm.js"
   cp ".cache/$file.esm.js" web/vendor/
 done
 fetch parquet.wasm https://extensions.duckdb.org/v1.4.3/wasm_eh/parquet.duckdb_extension.wasm
