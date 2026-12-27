@@ -108,7 +108,7 @@ $('demo').onclick=()=>{
   const avg='SELECT dept, period, avg(p.amount) AS paid'+join
   addCase({id:'missing',key:'dept,period',duck:avg,ch:'SELECT dept, period, avg(coalesce(p.amount,0)) AS paid'+join,fix:avg})
 }
-function resetTruth(){clear();$('truth').value='';$('truthFile').value='';$('acceptance').open=false}
+function resetTruth(){clear();$('sources').hidden=true;$('runSample').hidden=true;$('truth').value='';$('truthFile').value='';$('acceptance').open=false}
 $('resetTruth').onclick=resetTruth
 $('truthFile').onchange=action(async()=>{
   const file=$('truthFile').files[0];$('truthFile').value=''
@@ -135,6 +135,31 @@ $('auditDemo').onclick=()=>{
   addCase({id:'bill',key:'dept',duck:bad,ch:bad,fix:good})
   $('truth').value=JSON.stringify({cases:[{id:'bill',expected:[{dept:'A',billed:'300'},{dept:'B',billed:'300'}],rules:[{column:'billed',min:'0',detail:['visits','cost']}]}],joins:[{parent:['visits','id'],child:['payments','visit_id']}]},null,2)
   $('acceptance').open=true
+}
+import {hospital,sample} from './hospital.mjs'
+$('hospitalTitle').textContent=t('Hospital operations · synthetic data','医院运营 · 模拟数据')
+$('hospitalHint').textContent=t('Loading replaces the current plan and expectations. Choose a sample, then Run all. Amounts in yuan.','载入将替换当前方案和预期值。选择样本后点击下方“运行全部”。金额单位为元。')
+$('scenario').onchange=()=>{$('runSample').hidden=true}
+$('runSample').textContent=t('Run current plan','运行当前方案')
+$('runSample').onclick=()=>{$('run').click();$('status').scrollIntoView({block:'center'})}
+$('scenario').add(new Option(t('All 8 templates','全部 8 项'),'all'))
+for(const h of hospital)$('scenario').add(new Option(t(...h.title),h.id))
+for(const [button,label] of [['clean',t('Load baseline','载入正常组')],['fault',t('Load faults','载入异常组')]]){
+  $(button).textContent=label
+  $(button).onclick=()=>{
+    resetTruth();$('tables').replaceChildren();$('cases').replaceChildren();$('examples').replaceChildren()
+    const cases=[],selected=$('scenario').value
+    for(const h of hospital){
+      if(selected!=='all'&&selected!==h.id)continue
+      const {csv,query,check}=sample(h,button==='fault')
+      addTable(h.id,'',new File([csv],h.id+'-'+button+'.csv'))
+      addCase(query);cases.push(check)
+      $('examples').append(node('b',t(...h.title)+' · '+h.id),node('p',t(...h.note)),node('pre',csv))
+    }
+    $('truth').value=JSON.stringify({cases},null,2)
+    $('sampleTitle').textContent=label+' · '+$('scenario').selectedOptions[0].text+' · '+t('Original sample & assumptions','原始样本与口径')
+    $('runSample').hidden=false;$('sources').hidden=false;$('sources').open=selected!=='all'
+  }
 }
 const engines=['DuckDB','chDB']
 function quality(joins){

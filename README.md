@@ -2,6 +2,12 @@
 
 [Open the lab](https://alitrack.github.io/duckdb-chdb-lab/?lang=en#left-join) · [中文说明](README_cn.md)
 
+## [Hospital templates](https://alitrack.github.io/duckdb-chdb-lab/multi.html?lang=en#hospital)
+
+Choose all eight or one case. Click **Load faults** → **Run current plan**, then repeat with **Load baseline**. Loading replaces the plan, files and expectations. Expand the sample to see the original CSV and assumptions. Both engines use the same SQL. Only the data changes between runs. The expected values are fixed independently in [hospital.mjs](web/hospital.mjs).
+
+Try discharges, cost per discharge, drug share, length of stay, department revenue, charge lines, insurance or monthly reconciliation. Moving 100 yuan between departments preserves the total while both department checks fail. These synthetic January 2026 examples use yuan and illustrative definitions. The charge check uses a fixed visit list (1, 2). Review definitions, keys and controls before reuse. After building, run `uv run --with playwright --with duckdb python check_hospital.py`.
+
 ## [Business acceptance](https://alitrack.github.io/duckdb-chdb-lab/multi.html?lang=en)
 
 Select **Try a shared error**, then **Run all**. The synthetic original queries both bill department A for 400. Independent expected rows specify 300. The summary also totals 700 against 600 in the source. The rewrite corrects only chDB. The original remains part of the verdict.

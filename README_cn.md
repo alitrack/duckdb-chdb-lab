@@ -2,6 +2,12 @@
 
 [打开中文用例](https://alitrack.github.io/duckdb-chdb-lab/?lang=zh#left-join) · [English / 本地运行](README.md)
 
+## [医院运营验收模板](https://alitrack.github.io/duckdb-chdb-lab/multi.html?lang=zh#hospital)
+
+选择全部或单项，点 **载入异常组 → 运行当前方案**，再载入正常组重跑。载入会替换当前方案、文件和预期值。展开原始样本可看 CSV 与统计口径。两端执行相同 SQL，两组只改变数据，[预期值单独写在模板里](web/hospital.mjs)。
+
+覆盖出院人次、次均费用、药费占比、平均住院日、科室收入、费用明细、医保结算和月度报表。以科室收入为例，100 元从 A 错记到 B，全院总额仍对得上，两个科室都未通过。仅用模拟数据，日期示例取 2026 年 1 月，金额单位为元。费用明细用固定住院号清单（1、2）核对。复用前请核定本院口径、键与预期值。构建后运行 `uv run --with playwright --with duckdb python check_hospital.py`。
+
 ## [业务正确性验收](https://alitrack.github.io/duckdb-chdb-lab/multi.html?lang=zh)
 
 点“试用两端同错示例”，再点“运行全部”。模拟数据中两端原查询都把 A 科室费用算成了 400，独立预期为 300。汇总合计 700，明细合计 600。改写只修正了 chDB，原始阶段仍参与整批判定。

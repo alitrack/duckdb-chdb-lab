@@ -2,10 +2,14 @@
 <title>SQL Lab · JOIN</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
 <style>
 main{display:block;max-width:1120px;margin:auto}fieldset{border:none;padding:0;margin:0;min-width:0}label,summary{font-weight:600;color:#385363}label{display:block;max-width:100%;font-size:13px}input{display:block;max-width:100%;padding:8px;border:1px solid #cfd8df;border-radius:6px;background:white;font:14px monospace}section,details{padding:14px;margin:10px 0}textarea{border:1px solid #dce2e8;border-radius:6px;margin-top:5px;min-height:110px}.grid{margin:12px 0}.bar{align-items:end}summary{cursor:pointer;overflow-wrap:anywhere}pre,#status,small{white-space:pre-wrap;overflow-wrap:anywhere}#status{margin:15px 0;font-weight:650}#run{margin-right:auto}#results details{border-left:4px solid #08735a}#results details[data-state=diff],#results details[data-state=error]{border-color:#c3581a}#tables section{display:flex;align-items:center;flex-wrap:wrap;gap:12px}#tables button{margin-left:auto}#intro{max-width:78ch}
+#hospital select{padding:8px;max-width:100%;font:inherit}#sources pre{overflow:auto}#hospital{background:#f1f7fa}
 </style>
 <header><b>◧　SQL Lab</b><a id="local" href="local.html">CSV / Parquet</a><button id="lang"></button></header>
 <main><small>DUCKDB × CHDB　/　JOIN</small><h1 id="title"></h1><p id="intro"></p>
 <fieldset id="form" disabled><div class="bar"><button id="demo"></button><button id="auditDemo"></button><button id="config"></button><label><span id="loadTitle"></span><input id="load" type="file" accept=".json"></label></div>
+<section id="hospital"><h2 id="hospitalTitle"></h2><p id="hospitalHint"></p>
+<div class="bar"><select id="scenario" aria-labelledby="hospitalTitle"></select><button id="clean"></button><button id="fault"></button><button id="runSample" hidden></button></div>
+<details id="sources" hidden><summary id="sampleTitle"></summary><div id="examples"></div></details></section>
 <h2 id="t1"></h2><div id="tables"></div><button id="addTable"></button>
 <h2 id="t2"></h2><small id="tip"></small><div id="cases"></div><button id="addCase"></button>
 <details id="acceptance"><summary id="acceptTitle"></summary><p id="acceptHint"></p>
